@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 数据库
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: codevault-db
+    environment:
+      POSTGRES_DB: codevault
+      POSTGRES_USER: codevault
+      POSTGRES_PASSWORD: codevault_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - codevault-network
+
+  # 后端服务
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: codevault-backend
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://codevault:codevault_password@postgres:5432/codevault
+      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+    networks:
+      - codevault-network
+
+  # 前端服务
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: codevault-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - codevault-network
+
+volumes:
+  postgres_data:
+
+networks:
+  codevault-network:
+    driver: bridge
